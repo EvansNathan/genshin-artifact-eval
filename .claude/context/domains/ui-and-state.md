@@ -11,7 +11,8 @@ React layer: App wiring, profile store, single-artifact form/result, and bulk in
 - `src/store/profiles.tsx` — `ProfilesProvider`, `useProfiles()` — Context + localStorage
 - `src/components/ArtifactForm.tsx` — artifact entry incl. roll-tier buttons
 - `src/components/EvalResult.tsx` — single-artifact result display
-- `src/components/ProfileEditor.tsx` — create/edit/delete custom BuildProfiles (modal)
+- `src/components/ProfileEditor.tsx` — create/edit/delete custom BuildProfiles (modal); Set Requirement section (none/4pc/2+2 + set dropdown from `src/data/sets.ts` ARTIFACT_SET_OPTIONS); substats edited as Ideal/Good/Minor tier chips
+- `src/components/UpgradeScanner.tsx` — equipped-character dropdown (from `locationsInScan`), visual 5-slot equipped loadout strip, Strictness selector (strict/medium/lenient), Enforce-set toggle
 - `src/components/InventoryPanel.tsx` — bulk import table (sort/filter by slot/rec/set, grade summary)
 - `src/lib/goodImporter.ts` — `parseGOOD(raw)` → `ImportResult` (GOOD-format JSON → Artifact[])
 - `src/index.css` — ALL styles live here (App.css is intentionally empty)
@@ -19,6 +20,7 @@ React layer: App wiring, profile store, single-artifact form/result, and bulk in
 ## Data Flow
 - Profiles: `CHARACTER_PROFILES` (presets) + localStorage customs, concatenated in ProfilesProvider. Persisted via `useEffect` on every change.
 - Import: file picker → `FileReader` → `JSON.parse` → `parseGOOD` → InventoryPanel maps each Artifact through `evaluateArtifact`.
+- Equipped-character link: UpgradeScanner picker → App.tsx `onLinkCharacter` → `updateProfile(equippedLocation)` persists the GOOD location onto custom profiles.
 
 ## Touchpoints
 - **scoring.md** — both result views consume EvaluationResult
