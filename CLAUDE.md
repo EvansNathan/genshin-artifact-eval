@@ -2,6 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Navigation-First Workflow
+
+**Before searching (Glob/Grep), check `.claude/context/` files first:**
+
+1. **Read `.claude/context/index.md`** — Table of contents pointing to domain files
+2. **Check glossary** — `.claude/context/glossary.md` for term disambiguation
+3. **Scan domain files** — `.claude/context/domains/*.md` for entry points and gotchas
+4. **Only then search** — If context doesn't answer your question, use Glob/Grep
+
+Context files provide 1-2 jump navigation vs 5-10 searches.
+
 ## Commands
 
 ```bash
@@ -87,3 +98,22 @@ Each substat row shows tier buttons (+2.72%, +3.11%, +3.50%, +3.89% for 5★ CR)
 - Subsequent clicks on an already-valued substat = upgrade roll, **increments level by +4**
 - Buttons disabled when `upgradesDone >= maxUpgrades` (where maxUpgrades accounts for `is3Line`)
 - Label shows remaining upgrade budget ("3 left:" or "Maxed")
+
+## Context Cartographer (MANDATORY)
+
+**You MUST invoke the Cartographer agent after any interaction that produces non-obvious knowledge.** This is not optional — treat it like committing code. If you traced a bug, answered an architecture question, resolved confusion, or discovered how something works, fire the Cartographer before moving on.
+
+- **Instructions:** `.claude/CARTOGRAPHER_AGENT.md` — read this file at session start for the invocation template and discovery format
+- **Threshold:** "Would a future session waste 3+ searches rediscovering this?"
+- **Method:** Spawn a fresh background agent with a minimal prompt containing only the distilled discoveries
+- **Metadata:** Context files use `Origin: discovered|designed|seeded` — not Confidence levels
+- **Scope:** Captures routing (where to find code) and gotchas (traps that waste debugging time). Does NOT describe what code does — reading code is the correct behavior
+
+### Trigger checklist — invoke the Cartographer when ANY of these occur:
+1. **Debugging session completed** — root cause found, call chain traced, or gotcha identified
+2. **Architecture question answered** — required reading multiple files or tracing across systems
+3. **Confusion resolved** — term disambiguated, assumption corrected, non-obvious behavior explained
+4. **Code change made** — new entry points, removed integrations, architectural decisions
+5. **Investigation took 3+ searches** — if it was hard to find, it's worth saving
+
+**Do NOT wait for the user to remind you.** Invoke it proactively as soon as discoveries are complete.
