@@ -388,6 +388,63 @@ select:focus, input:focus { outline: 2px solid #c9a84c; border-color: transparen
   line-height: 1.4;
 }
 
+.main-pref-option.pref-poor { opacity: 0.45; }
+
+/* ── Profile summary (read-only build view) ── */
+.profile-summary { margin-top: 0.6rem; }
+
+.profile-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  color: #c9a84c;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0.15rem 0;
+}
+.profile-summary-toggle:hover { color: #e0be6a; }
+
+.profile-summary-caret { display: inline-block; transition: transform 0.15s; font-size: 0.7rem; }
+.profile-summary-caret.open { transform: rotate(90deg); }
+
+.profile-summary-body {
+  margin-top: 0.6rem;
+  padding: 0.75rem 1rem 1rem;
+  background: #0d0d1f;
+  border: 1px solid #2a2a4a;
+  border-radius: 8px;
+}
+.profile-summary-body .profile-section:first-child { margin-top: 0; }
+
+.profile-summary-tiers { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.profile-summary-tier-row {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: start;
+  gap: 0.6rem;
+}
+
+.profile-summary-tier-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  padding-top: 0.3rem;
+}
+.profile-summary-tier-label.tier-ideal { color: #e0be6a; }
+.profile-summary-tier-label.tier-good { color: #9dc878; }
+.profile-summary-tier-label.tier-minor { color: #8aa0d0; }
+
+.profile-summary-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.profile-summary-chips .tier-chip { cursor: default; }
+
+.profile-summary-empty { color: #555; font-size: 0.8rem; padding-top: 0.25rem; }
+
+.profile-summary-line { margin: 0; font-size: 0.85rem; color: #bbb; }
+
 /* ── Import divider ── */
 .import-divider {
   width: 1px;
@@ -613,7 +670,7 @@ select:focus, input:focus { outline: 2px solid #c9a84c; border-color: transparen
 .scan-candidates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
 .scan-candidate {
   display: grid;
-  grid-template-columns: 44px 110px 1fr 56px 110px;
+  grid-template-columns: 44px 110px 1fr 56px 110px auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.5rem;
@@ -621,6 +678,19 @@ select:focus, input:focus { outline: 2px solid #c9a84c; border-color: transparen
   border: 1px solid #21213c;
   border-radius: 6px;
 }
+.scan-cand-roll {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #c9a84c;
+  background: #1a1607;
+  border: 1px solid #4a3d12;
+  border-radius: 5px;
+  padding: 0.25rem 0.55rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.scan-cand-roll:hover { border-color: #c9a84c; color: #e0be6a; background: #231d0e; }
 .scan-cand-level { font-size: 0.78rem; color: #888; font-variant-numeric: tabular-nums; }
 .scan-cand-main { font-size: 0.78rem; color: #ccc; }
 .scan-cand-subs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -639,4 +709,198 @@ select:focus, input:focus { outline: 2px solid #c9a84c; border-color: transparen
 @media (max-width: 600px) {
   .scan-candidate { grid-template-columns: 40px 1fr 50px; }
   .scan-cand-subs, .scan-cand-verdict { grid-column: 1 / -1; }
+  .scan-cand-roll { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* ── Roll Mode tracker ── */
+.result-column { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.roll-tracker {
+  background: #16213e;
+  border: 1px solid #2a2a4a;
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+}
+
+.roll-tracker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.roll-tracker-head h3 { margin: 0; font-size: 0.95rem; color: #c9a84c; }
+.roll-tracker-sub { margin: 0.15rem 0 0; font-size: 0.74rem; color: #8a93a8; }
+.roll-lvl { color: #888; font-weight: 500; font-size: 0.82rem; }
+.roll-tracker-head-right { display: flex; align-items: flex-start; gap: 0.5rem; flex-shrink: 0; }
+
+.roll-verdict {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 0.25rem 0.55rem;
+  white-space: nowrap;
+}
+
+.roll-reason { margin: 0.75rem 0; font-size: 0.85rem; color: #cdd6e6; line-height: 1.4; }
+
+.roll-projections { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.5rem; }
+
+.roll-proj-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 3.2rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.roll-proj-label { font-size: 0.76rem; color: #9aa3b8; }
+
+.roll-proj-track {
+  position: relative;
+  height: 0.85rem;
+  background: #0f1730;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.roll-proj-fill { height: 100%; border-radius: 4px; }
+.roll-proj-fill--best { background: #3b6fd4; }
+.roll-proj-fill--realistic { background: #c9a84c; }
+.roll-proj-fill--worst { background: #6a5a8a; }
+
+.roll-proj-marker {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #f87171;
+  box-shadow: 0 0 3px #f87171;
+}
+/* The marker can overflow the rounded track, so don't clip it. */
+.roll-proj-track { overflow: visible; }
+.roll-proj-fill { overflow: hidden; }
+
+.roll-proj-value {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.roll-proj-value.clears { color: #4ade80; }
+.roll-proj-value.short { color: #f87171; }
+
+.roll-proj-legend {
+  margin: 0.5rem 0 0;
+  font-size: 0.68rem;
+  color: #6f7890;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.roll-proj-marker-key {
+  display: inline-block;
+  width: 2px;
+  height: 0.8rem;
+  background: #f87171;
+  box-shadow: 0 0 3px #f87171;
+}
+
+.roll-equipped {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2a2a4a;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.roll-equipped-label { font-size: 0.74rem; color: #8a93a8; }
+
+/* ── Roll Mode: per-substat roll input ── */
+.roll-input {
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2a2a4a;
+}
+.roll-input-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+.roll-input-head > span:first-child { font-size: 0.8rem; color: #c9a84c; font-weight: 600; }
+.roll-input-budget { font-size: 0.72rem; color: #888; }
+.roll-input-head-right { display: flex; align-items: center; gap: 0.6rem; }
+
+.roll-undo-btn {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #aab;
+  background: #1a1d2e;
+  border: 1px solid #3a3f55;
+  border-radius: 5px;
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.roll-undo-btn:hover:not(:disabled) { border-color: #667; color: #cdd6e6; }
+.roll-undo-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Resulting-total preview on each tier button, e.g. "+4.5 (24.0)". */
+.roll-sim-total { color: #8a93a8; font-size: 0.92em; }
+
+.roll-input-row {
+  display: grid;
+  grid-template-columns: 8.5rem 4rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+.roll-input-stat { font-size: 0.8rem; color: #8a93a8; }
+.roll-input-row--weighted .roll-input-stat { color: #cdd6e6; }
+.roll-input-val {
+  font-size: 0.82rem;
+  color: #ddd;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.roll-input-tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+
+@media (max-width: 600px) {
+  .roll-input-row { grid-template-columns: 1fr auto; }
+  .roll-input-tiers { grid-column: 1 / -1; }
+}
+
+/* ── Roll Mode: equip action ── */
+.roll-actions {
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2a2a4a;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.roll-equip-btn {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #aab;
+  background: #1a1d2e;
+  border: 1px solid #3a3f55;
+  border-radius: 6px;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.roll-equip-btn:hover { border-color: #667; color: #cdd6e6; }
+.roll-equip-btn--good {
+  color: #4ade80;
+  background: #102018;
+  border-color: #2f5a3f;
+}
+.roll-equip-btn--good:hover { border-color: #4ade80; background: #16301f; color: #6ee79a; }
+.roll-actions-hint { font-size: 0.74rem; color: #8a93a8; }

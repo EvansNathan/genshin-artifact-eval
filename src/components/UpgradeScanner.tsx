@@ -35,9 +35,13 @@ const VERDICT_META: Record<UpgradeVerdict, { label: string; color: string }> = {
 interface Props {
   importResult: ImportResult;
   profile: BuildProfile;
+  /** Pieces committed as equipped this session (e.g. rolled up in Roll Mode). */
+  manualEquipped?: Partial<Record<ArtifactSlot, Artifact>>;
   onClear: () => void;
   /** Persist the chosen equipped-character location onto the profile (if custom). */
   onLinkCharacter?: (location: string) => void;
+  /** Start a Roll Mode session for a candidate vs the equipped piece in its slot. */
+  onRollThis?: (artifact: Artifact, equipped: Artifact | null) => void;
 }
 
 function substatLine(result: EvaluationResult) {
@@ -52,7 +56,7 @@ function substatLine(result: EvaluationResult) {
   });
 }
 
-export default function UpgradeScanner({ importResult, profile, onClear, onLinkCharacter }: Props) {
+export default function UpgradeScanner({ importResult, profile, manualEquipped, onClear, onLinkCharacter, onRollThis }: Props) {
   const { artifacts } = importResult;
   const [hideFodder, setHideFodder] = useState(true);
   const [enforceSet, setEnforceSet] = useState(true);
@@ -104,13 +108,15 @@ export default function UpgradeScanner({ importResult, profile, onClear, onLinkC
 
   const equipped = useMemo(() => {
     const byId = new Map(artifacts.map(a => [a.id, a]));
-    const merged: Partial<Record<ArtifactSlot, Artifact>> = { ...autoEquipped };
+    // Precedence (low → high): auto-detected loadout → pieces equipped this
+    // session via Roll Mode → an explicit per-slot pick in this scanner.
+    const merged: Partial<Record<ArtifactSlot, Artifact>> = { ...autoEquipped, ...manualEquipped };
     for (const [slot, id] of Object.entries(overrides) as [ArtifactSlot, string][]) {
       const a = byId.get(id);
       if (a) merged[slot] = a;
     }
     return merged;
-  }, [artifacts, autoEquipped, overrides]);
+  }, [artifacts, autoEquipped, manualEquipped, overrides]);
 
   const report = useMemo(
     () => scanForUpgrades(artifacts, equipped, profile, { enforceSet, strictness }),
@@ -253,7 +259,13 @@ export default function UpgradeScanner({ importResult, profile, onClear, onLinkC
               ) : (
                 <ul className="scan-candidates">
                   {slotCandidates.map(c => (
-                    <CandidateRow key={c.result.artifact.id} candidate={c} />
+                    <CandidateRow
+                      key={c.result.artifact.id}
+                      candidate={c}
+                      onRoll={onRollThis
+                        ? () => onRollThis(c.result.artifact, equipped[slotScan.slot] ?? null)
+                        : undefined}
+                    />
                   ))}
                 </ul>
               )}
@@ -304,7 +316,7 @@ function EquippedPicker({
   );
 }
 
-function CandidateRow({ candidate }: { candidate: ScanCandidate }) {
+function CandidateRow({ candidate, onRoll }: { candidate: ScanCandidate; onRoll?: () => void }) {
   const { result, marginPct, verdict, isOffPiece, offSetBlocked } = candidate;
   const meta = VERDICT_META[verdict];
   const set = result.artifact.set;
@@ -322,6 +334,11 @@ function CandidateRow({ candidate }: { candidate: ScanCandidate }) {
         {marginPct >= 0 ? '+' : ''}{marginPct.toFixed(0)}%
       </span>
       <span className="scan-cand-verdict" style={{ color: meta.color }}>{meta.label}</span>
+      {onRoll && (
+        <button type="button" className="scan-cand-roll" onClick={onRoll} title="Track this piece in Roll Mode">
+          Roll this →
+        </button>
+      )}
     </li>
   );
 }

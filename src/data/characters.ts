@@ -494,10 +494,10 @@ export const CHARACTER_PROFILES: BuildProfile[] = [
     id: 'ineffa',
     name: 'Ineffa',
     characterId: 'ineffa',
-    substatTiers: { ideal: ['cr', 'cd', 'atk%'], good: ['er'], minor: [] },
-    mainStatPreferences: { sands: ['atk%'], goblet: ['atk%'], circlet: ['cr', 'cd'] },
+    substatTiers: { ideal: ['cr', 'cd'], good: ['atk%', 'em'], minor: ['er'] },
+    mainStatPreferences: { sands: ['atk%'], goblet: ['atk%', 'em'], circlet: ['cr', 'cd'] },
     setRequirement: { mode: '4pc', set: 'AubadeOfMorningstarAndMoon' },
-    notes: 'Lunar-Charged support/DPS. ATK-scaling. ATK% goblet (NOT DMG% — Lunar ignores it). Priority: CRIT > ATK% > ER. Aubade (Ascendant) / Gilded Dreams (Nascent).',
+    notes: 'Lunar-Charged support/DPS. ATK-scaling (stack ATK% to ~2000 ATK), then EM is a real secondary. Goblet: ATK% or EM (NOT DMG% — Lunar ignores it). Priority: CRIT > ATK% > EM > ER. Aubade (Ascendant) / Gilded Dreams (Nascent).',
   }),
   preset({
     id: 'columbina',

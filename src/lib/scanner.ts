@@ -2,6 +2,7 @@ import type { Artifact, ArtifactSlot } from '../types/artifact';
 import type { BuildProfile } from '../types/build';
 import type { EvaluationResult } from '../types/evaluation';
 import { evaluateArtifact } from './scorer';
+import { realisticPotential } from './potential';
 import { inferOffPieceSlot, setEligibility } from './sets';
 
 export type UpgradeVerdict = 'likely' | 'maybe' | 'fodder';
@@ -71,25 +72,6 @@ const STRICTNESS_THRESHOLDS: Record<Strictness, { likelyMargin: number; maybeMar
 
 function pct(value: number, ceiling: number): number {
   return ceiling > 0 ? (value / ceiling) * 100 : 0;
-}
-
-/** Average roll quality as a fraction of max tier (rolls aren't always max). */
-const AVG_ROLL_QUALITY = 0.85;
-
-/**
- * Realistic (expected) potential for an artifact, as opposed to the scorer's
- * `maxPotential` which assumes every remaining roll hits the single best substat
- * at max tier. Each remaining upgrade lands on a random one of the four substats,
- * so its expected weighted value is the AVERAGE weight across the substats, at
- * average roll quality. This stops a fresh +0 with one good substat from looking
- * like a guaranteed upgrade over a finished, well-rolled piece.
- */
-function realisticPotential(result: EvaluationResult): number {
-  const subs = result.substats;
-  if (subs.length === 0) return result.currentScore;
-  const avgWeight = subs.reduce((sum, s) => sum + s.weight, 0) / subs.length;
-  const expectedPerRoll = 100 * AVG_ROLL_QUALITY * avgWeight;
-  return result.currentScore + result.remainingRolls * expectedPerRoll;
 }
 
 function verdictFor(marginPct: number, candidatePotentialPct: number, strictness: Strictness): UpgradeVerdict {

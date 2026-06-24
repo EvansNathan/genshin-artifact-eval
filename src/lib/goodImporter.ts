@@ -53,6 +53,16 @@ interface GOODArtifact {
   [key: string]: unknown;
 }
 
+/**
+ * Returns the artifact's unactivated (preview) substats — the 4th stat shown on
+ * a +0 3-liner before it's rolled. Tolerant of the casing variants different
+ * GOOD scanners emit (`unactivatedSubstats` / `unactivatedSubStats`).
+ */
+function unactivatedSubstats(a: GOODArtifact): unknown[] {
+  const raw = a.unactivatedSubstats ?? a.unactivatedSubStats;
+  return Array.isArray(raw) ? raw : [];
+}
+
 export interface ImportResult {
   artifacts: Artifact[];
   /** Non-fatal warnings (unknown substats, etc.) */
@@ -136,6 +146,27 @@ export function parseGOOD(raw: unknown): ImportResult {
       substats.push({ stat: mappedStat as Substat, value });
     }
 
+    // New Genshin preview system: a +0 3-liner shows its 4th substat before it's
+    // rolled. GOOD exporters carry it in a separate "unactivatedSubstats" field.
+    // It's a GUARANTEED roll at +4, so it must count as the artifact's 4th substat
+    // (at value 0 for now) — otherwise the comparison, Roll Mode, and ceiling math
+    // all treat the piece as a 3-substat artifact and understate its potential.
+    const rawUnactivated = unactivatedSubstats(a);
+    let has3LinePreview = false;
+    for (const sub of rawUnactivated) {
+      if (typeof sub !== 'object' || sub === null) continue;
+      const s = sub as { key?: unknown };
+      const key = String(s.key ?? '');
+      if (!key) continue;
+      const mappedStat = STAT_MAP[key];
+      if (!mappedStat || !VALID_SUBSTATS.has(mappedStat)) continue;
+      if (substats.some(existing => existing.stat === mappedStat)) continue; // already present
+      // Value 0 = not yet rolled; the scorer treats it as a weighted-0 stat that
+      // remaining rolls can land on (which is exactly what happens at +4).
+      substats.push({ stat: mappedStat as Substat, value: 0 });
+      has3LinePreview = true;
+    }
+
     const setKey = typeof a.setKey === 'string' && a.setKey ? a.setKey : undefined;
     // GOOD `location` is the character key the piece is equipped to ("" = unequipped).
     const location = typeof a.location === 'string' && a.location ? a.location : undefined;
@@ -147,8 +178,11 @@ export function parseGOOD(raw: unknown): ImportResult {
       level,
       mainStat: mainStatMapped as MainStat,
       substats,
-      // GOOD format doesn't indicate 3-liner; default to false (slight overestimate of ceiling, OK for screening)
-      is3Line: false,
+      // A piece with an unactivated (preview) 4th substat is a 3-liner: the +4
+      // upgrade is consumed confirming that stat rather than strengthening one.
+      // Without the preview field present, GOOD can't distinguish 3- vs 4-liner,
+      // so default to false (slight ceiling overestimate, OK for screening).
+      is3Line: has3LinePreview,
       set: setKey,
       location,
     });
