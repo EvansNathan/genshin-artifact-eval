@@ -42,4 +42,10 @@ export interface Artifact {
   is3Line: boolean;
   /** Artifact set name (e.g. from GOOD import). Optional — not set for manually entered artifacts. */
   set?: string;
+  /**
+   * Character this artifact is equipped to, as a GOOD `location` key (e.g. "HuTao").
+   * Empty string or undefined means unequipped. Used to auto-detect a character's
+   * equipped loadout for the upgrade scanner.
+   */
+  location?: string;
 }

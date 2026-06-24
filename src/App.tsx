@@ -8,7 +8,7 @@ import { parseGOOD, type ImportResult } from './lib/goodImporter';
 import ArtifactForm from './components/ArtifactForm';
 import EvalResult from './components/EvalResult';
 import ProfileEditor from './components/ProfileEditor';
-import InventoryPanel from './components/InventoryPanel';
+import UpgradeScanner from './components/UpgradeScanner';
 
 type EditorMode = { mode: 'create' } | { mode: 'edit'; profile: BuildProfile } | null;
 
@@ -150,10 +150,15 @@ export default function App() {
         </div>
 
         {importResult && selectedProfile && (
-          <InventoryPanel
+          <UpgradeScanner
             importResult={importResult}
             profile={selectedProfile}
             onClear={() => setImportResult(null)}
+            onLinkCharacter={loc => {
+              if (selectedProfile.isCustom) {
+                updateProfile({ ...selectedProfile, equippedLocation: loc });
+              }
+            }}
           />
         )}
       </main>

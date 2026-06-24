@@ -15,6 +15,10 @@ dist-ssr
 # Local Claude Code settings
 .claude/settings.local.json
 
+# Personal GOOD scan exports (account data — keep local, used for testing)
+genshinData_GOOD_*.json
+*_GOOD_*.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,8 +1,9 @@
 import { useState, useId } from 'react';
-import type { BuildProfile, MainStatPreferences, SubstatWeights } from '../types/build';
+import type { BuildProfile, MainStatPreferences, SetRequirement, SubstatTiers } from '../types/build';
 import type { MainStat, Substat } from '../types/artifact';
 import { SUBSTAT_LABELS } from '../data/substats';
 import { VALID_MAIN_STATS, MAIN_STAT_LABELS } from '../data/mainStats';
+import { ARTIFACT_SET_OPTIONS } from '../data/sets';
 
 const ALL_SUBSTATS: Substat[] = ['hp', 'hp%', 'atk', 'atk%', 'def', 'def%', 'er', 'em', 'cr', 'cd'];
 const FLEX_SLOTS = ['sands', 'goblet', 'circlet'] as const;
@@ -14,8 +15,40 @@ const SLOT_LABELS: Record<FlexSlot, string> = {
   circlet: 'Circlet',
 };
 
+/** A substat's tier within a build, or 'none' when not wanted. */
+type Tier = 'none' | 'minor' | 'good' | 'ideal';
+const TIER_CYCLE: Tier[] = ['none', 'minor', 'good', 'ideal'];
+
+const TIER_META: Record<Tier, { label: string; className: string }> = {
+  none:  { label: '—',     className: 'tier-none' },
+  minor: { label: 'Minor', className: 'tier-minor' },
+  good:  { label: 'Good',  className: 'tier-good' },
+  ideal: { label: 'Ideal', className: 'tier-ideal' },
+};
+
 function makeId() {
   return `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** Flattens a SubstatTiers into a per-stat tier lookup for the editor. */
+function tiersToMap(tiers: SubstatTiers): Record<Substat, Tier> {
+  const map = {} as Record<Substat, Tier>;
+  for (const s of ALL_SUBSTATS) map[s] = 'none';
+  for (const s of tiers.minor) map[s] = 'minor';
+  for (const s of tiers.good) map[s] = 'good';
+  for (const s of tiers.ideal) map[s] = 'ideal';
+  return map;
+}
+
+/** Collapses the editor's per-stat map back into a SubstatTiers. */
+function mapToTiers(map: Record<Substat, Tier>): SubstatTiers {
+  const tiers: SubstatTiers = { ideal: [], good: [], minor: [] };
+  for (const s of ALL_SUBSTATS) {
+    if (map[s] === 'ideal') tiers.ideal.push(s);
+    else if (map[s] === 'good') tiers.good.push(s);
+    else if (map[s] === 'minor') tiers.minor.push(s);
+  }
+  return tiers;
 }
 
 interface Props {
@@ -28,14 +61,34 @@ export default function ProfileEditor({ initial, onSave, onClose }: Props) {
   const uid = useId();
   const [name, setName] = useState(initial?.name ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [weights, setWeights] = useState<SubstatWeights>(initial?.substatWeights ?? {});
+  const [tierMap, setTierMap] = useState<Record<Substat, Tier>>(
+    tiersToMap(initial?.substatTiers ?? { ideal: [], good: [], minor: [] }),
+  );
   const [mainPrefs, setMainPrefs] = useState<MainStatPreferences>(
     initial?.mainStatPreferences ?? { sands: [], goblet: [], circlet: [] },
   );
+  const initialReq = initial?.setRequirement ?? { mode: 'none' as const };
+  const [setMode, setSetMode] = useState<SetRequirement['mode']>(initialReq.mode);
+  const [setA, setSetA] = useState(
+    initialReq.mode === '4pc' ? initialReq.set
+      : initialReq.mode === '2pc2pc' ? initialReq.sets[0]
+      : '',
+  );
+  const [setB, setSetB] = useState(initialReq.mode === '2pc2pc' ? initialReq.sets[1] : '');
   const [error, setError] = useState('');
 
-  function setWeight(stat: Substat, value: number) {
-    setWeights(prev => ({ ...prev, [stat]: value }));
+  function buildSetRequirement(): SetRequirement {
+    if (setMode === '4pc') return { mode: '4pc', set: setA };
+    if (setMode === '2pc2pc') return { mode: '2pc2pc', sets: [setA, setB] };
+    return { mode: 'none' };
+  }
+
+  function cycleTier(stat: Substat) {
+    setTierMap(prev => {
+      const idx = TIER_CYCLE.indexOf(prev[stat]);
+      const next = TIER_CYCLE[(idx + 1) % TIER_CYCLE.length];
+      return { ...prev, [stat]: next };
+    });
   }
 
   function toggleMainStat(slot: FlexSlot, stat: MainStat) {
@@ -55,13 +108,29 @@ export default function ProfileEditor({ initial, onSave, onClose }: Props) {
       setError('Profile name is required.');
       return;
     }
+    const substatTiers = mapToTiers(tierMap);
+    if (substatTiers.ideal.length === 0 && substatTiers.good.length === 0 && substatTiers.minor.length === 0) {
+      setError('Pick at least one desired substat.');
+      return;
+    }
+    if (setMode === '4pc' && !setA) {
+      setError('Pick a set for the 4-piece requirement.');
+      return;
+    }
+    if (setMode === '2pc2pc') {
+      if (!setA || !setB) { setError('Pick both sets for the 2+2 requirement.'); return; }
+      if (setA === setB) { setError('The two 2-piece sets must be different.'); return; }
+    }
     const profile: BuildProfile = {
       id: initial?.id ?? makeId(),
       name: name.trim(),
       notes: notes.trim() || undefined,
       isCustom: true,
-      substatWeights: weights,
+      substatTiers,
+      // Derived by the store on save; placeholder keeps the type happy.
+      substatWeights: {},
       mainStatPreferences: mainPrefs,
+      setRequirement: buildSetRequirement(),
     };
     onSave(profile);
   }
@@ -102,27 +171,65 @@ export default function ProfileEditor({ initial, onSave, onClose }: Props) {
           </div>
 
           <div className="profile-section">
-            <h3>Substat Weights</h3>
-            <p className="profile-section-hint">0 = ignore &nbsp;·&nbsp; 1 = best in slot</p>
-            <div className="weight-grid">
-              {ALL_SUBSTATS.map(stat => (
-                <div key={stat} className="weight-row">
-                  <label className="weight-label" htmlFor={`${uid}-w-${stat}`}>
-                    {SUBSTAT_LABELS[stat]}
-                  </label>
-                  <input
-                    id={`${uid}-w-${stat}`}
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={weights[stat] ?? 0}
-                    onChange={e => setWeight(stat, Number(e.target.value))}
-                    className="weight-slider"
-                  />
-                  <span className="weight-value">{(weights[stat] ?? 0).toFixed(2)}</span>
-                </div>
-              ))}
+            <h3>Desired Substats</h3>
+            <p className="profile-section-hint">
+              Click a stat to cycle its priority &nbsp;·&nbsp;
+              <span className="tier-ideal-text">Ideal</span> &gt;
+              <span className="tier-good-text"> Good</span> &gt;
+              <span className="tier-minor-text"> Minor</span>.
+              Tip: characters with crit resonance/passives often want crit as Good, not Ideal.
+            </p>
+            <div className="tier-grid">
+              {ALL_SUBSTATS.map(stat => {
+                const tier = tierMap[stat];
+                const meta = TIER_META[tier];
+                return (
+                  <button
+                    key={stat}
+                    type="button"
+                    className={`tier-chip ${meta.className}`}
+                    onClick={() => { cycleTier(stat); setError(''); }}
+                    aria-label={`${SUBSTAT_LABELS[stat]}: ${meta.label}`}
+                  >
+                    <span className="tier-chip-stat">{SUBSTAT_LABELS[stat]}</span>
+                    <span className="tier-chip-tier">{meta.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="profile-section">
+            <h3>Set Requirement</h3>
+            <p className="profile-section-hint">
+              4pc = 4 of one set + 1 free off-piece &nbsp;·&nbsp; 2+2 = two sets, 2 each + 1 off-piece.
+            </p>
+            <div className="set-req-row">
+              <select
+                value={setMode}
+                onChange={e => { setSetMode(e.target.value as SetRequirement['mode']); setError(''); }}
+                className="set-req-mode"
+              >
+                <option value="none">No set requirement</option>
+                <option value="4pc">4-piece set</option>
+                <option value="2pc2pc">2-piece + 2-piece</option>
+              </select>
+              {setMode !== 'none' && (
+                <select value={setA} onChange={e => { setSetA(e.target.value); setError(''); }}>
+                  <option value="">{setMode === '2pc2pc' ? 'First set…' : 'Choose set…'}</option>
+                  {ARTIFACT_SET_OPTIONS.map(([key, label]) => (
+                    <option key={key} value={key}>{label}</option>
+                  ))}
+                </select>
+              )}
+              {setMode === '2pc2pc' && (
+                <select value={setB} onChange={e => { setSetB(e.target.value); setError(''); }}>
+                  <option value="">Second set…</option>
+                  {ARTIFACT_SET_OPTIONS.map(([key, label]) => (
+                    <option key={key} value={key}>{label}</option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 

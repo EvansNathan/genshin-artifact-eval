@@ -49,6 +49,7 @@ interface GOODArtifact {
   rarity?: unknown;
   mainStatKey?: unknown;
   substats?: unknown;
+  location?: unknown;
   [key: string]: unknown;
 }
 
@@ -136,6 +137,8 @@ export function parseGOOD(raw: unknown): ImportResult {
     }
 
     const setKey = typeof a.setKey === 'string' && a.setKey ? a.setKey : undefined;
+    // GOOD `location` is the character key the piece is equipped to ("" = unequipped).
+    const location = typeof a.location === 'string' && a.location ? a.location : undefined;
 
     artifacts.push({
       id: `imported_${++idCounter}_${i}`,
@@ -147,6 +150,7 @@ export function parseGOOD(raw: unknown): ImportResult {
       // GOOD format doesn't indicate 3-liner; default to false (slight overestimate of ceiling, OK for screening)
       is3Line: false,
       set: setKey,
+      location,
     });
   }
 

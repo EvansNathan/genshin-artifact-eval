@@ -1,8 +1,29 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import type { BuildProfile } from '../types/build';
-import { CHARACTER_PROFILES } from '../data/characters';
+import type { BuildProfile, SubstatTiers, SubstatWeights } from '../types/build';
+import type { Substat } from '../types/artifact';
+import { CHARACTER_PROFILES, TIER_WEIGHTS, tiersToWeights } from '../data/characters';
 
 const STORAGE_KEY = 'gae_custom_profiles';
+
+/**
+ * Migrates a stored profile to the current shape. Pre-tier customs only had
+ * `substatWeights`; reconstruct `substatTiers` by bucketing weights against the
+ * tier cutoffs so saved builds survive the upgrade.
+ */
+function migrateProfile(p: BuildProfile): BuildProfile {
+  if (p.substatTiers) {
+    // Already current — but keep weights in sync with tiers as the source of truth.
+    return { ...p, substatWeights: tiersToWeights(p.substatTiers) };
+  }
+  const weights: SubstatWeights = p.substatWeights ?? {};
+  const tiers: SubstatTiers = { ideal: [], good: [], minor: [] };
+  for (const [stat, w] of Object.entries(weights) as [Substat, number][]) {
+    if (w >= TIER_WEIGHTS.ideal - 0.15) tiers.ideal.push(stat);
+    else if (w >= TIER_WEIGHTS.good - 0.15) tiers.good.push(stat);
+    else if (w > 0) tiers.minor.push(stat);
+  }
+  return { ...p, substatTiers: tiers, substatWeights: tiersToWeights(tiers) };
+}
 
 interface ProfilesContextValue {
   /** All available profiles: presets first, then user customs */
@@ -18,7 +39,8 @@ const ProfilesContext = createContext<ProfilesContextValue | null>(null);
 function loadCustomProfiles(): BuildProfile[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as BuildProfile[]) : [];
+    if (!raw) return [];
+    return (JSON.parse(raw) as BuildProfile[]).map(migrateProfile);
   } catch {
     return [];
   }
@@ -32,11 +54,13 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
   }, [customProfiles]);
 
   const addProfile = useCallback((profile: BuildProfile) => {
-    setCustomProfiles(prev => [...prev, { ...profile, isCustom: true }]);
+    const synced = { ...profile, isCustom: true, substatWeights: tiersToWeights(profile.substatTiers) };
+    setCustomProfiles(prev => [...prev, synced]);
   }, []);
 
   const updateProfile = useCallback((profile: BuildProfile) => {
-    setCustomProfiles(prev => prev.map(p => (p.id === profile.id ? profile : p)));
+    const synced = { ...profile, substatWeights: tiersToWeights(profile.substatTiers) };
+    setCustomProfiles(prev => prev.map(p => (p.id === profile.id ? synced : p)));
   }, []);
 
   const deleteProfile = useCallback((id: string) => {
